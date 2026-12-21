@@ -14,9 +14,9 @@ const NAV_ITEMS = [
   { to: "/", label: "Dashboard", icon: SpaceDashboardOutlinedIcon, end: true },
   { to: "/products", label: "Products", icon: Inventory2OutlinedIcon },
   { to: "/inventory", label: "Inventory", icon: WarehouseOutlinedIcon, role: "admin" },
-  { to: "/recommendations", label: "Recommendations", icon: AutoAwesomeOutlinedIcon },
+  { to: "/recommendations", label: "Find a substitute", icon: AutoAwesomeOutlinedIcon },
   { to: "/analytics", label: "Analytics", icon: InsightsOutlinedIcon },
-  { to: "/ml-insights", label: "ML Insights", icon: InsightsOutlinedIcon },
+  { to: "/ml-insights", label: "How well it works", icon: InsightsOutlinedIcon },
 ];
 
 export default function Layout() {
@@ -53,24 +53,24 @@ export default function Layout() {
 
         <Box sx={{ display: { xs: "none", md: "block" }, mt: "auto", px: 3, py: 3 }}>
           <Typography variant="caption" sx={{ color: tokens.slateLight, display: "block" }}>
-            Live backend
+            Out of stock? Not out of options.
           </Typography>
           <Typography variant="caption" sx={{ color: tokens.slateLight }}>
-            Rules + XGBoost · Gemini explanations
+            XGBoost ranking · trained on real purchases
           </Typography>
         </Box>
       </Box>
 
       <Box component="main" sx={{ flex: 1, minWidth: 0 }}>
         <Box sx={{ px: { xs: 3, md: 5 }, py: 2.5, borderBottom: `1px solid ${tokens.line}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <Typography variant="h6">{current?.label ?? ""}</Typography>
-          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-            {user ? <><Typography variant="caption">{user.email} · {user.role}</Typography><Button onClick={logout}>Log out</Button></>
+          <Typography variant="h6" sx={{ display: { xs: "none", sm: "block" } }}>{current?.label ?? ""}</Typography>
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 0, flex: { xs: 1, sm: "0 1 auto" }, justifyContent: "space-between" }}>
+            {user ? <><Typography variant="caption" noWrap>{user.email}{user.role === "admin" ? " · admin" : ""}</Typography><Button sx={{ flexShrink: 0 }} onClick={logout}>Log out</Button></>
               : <Button component={Link} to="/login">Sign in</Button>}
           </Stack>
         </Box>
         <Box sx={{ px: { xs: 3, md: 5 }, py: 4 }}>
-          {demo && <Alert severity="info" sx={{ mb: 3 }}>Local demo · simulated catalog. Accounts and interaction data reset when the API stops.</Alert>}
+          {demo && <Alert severity="info" sx={{ mb: 3 }}>Local demo with a sample catalog. Accounts and interaction data reset when the API stops.</Alert>}
           <Outlet />
         </Box>
       </Box>

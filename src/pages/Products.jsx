@@ -4,7 +4,6 @@ import {
   Typography,
   Grid,
   Card,
-  CardMedia,
   CardContent,
   Chip,
   Button,
@@ -31,7 +30,8 @@ import {
   getCategories,
   getBrands,
   createInventory,
-} from "../mockApi/client.js";
+} from "../api/client.js";
+import ProductImage from "../components/ProductImage.jsx";
 import { tokens } from "../theme/theme.js";
 
 const EMPTY_FORM = {
@@ -121,8 +121,7 @@ export default function Products() {
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <Stack direction="row" sx={{ mb: 3, justifyContent: "space-between", alignItems: "center" }}>
         <Typography variant="body2" sx={{ color: tokens.slate }}>
-          Catalog, categories, and brands. Categories/brands are pulled live from your products —
-          type a new one on any product to introduce it.
+          {isAdmin ? "Type a new category or brand on any product to create it." : `${products.length} products across ${categories.length} categories.`}
         </Typography>
         {isAdmin && <Button variant="contained" startIcon={<AddIcon />} onClick={openAddDialog}>
           Add product
@@ -135,7 +134,7 @@ export default function Products() {
         <Grid container spacing={2.5}>
           {products.map((p) => (
             <Grid size={{ xs: 12, sm: 6, md: 4, lg: 3 }} key={p.id}>
-              <Card sx={{ border: `1px solid ${tokens.line}`, borderRadius: 3, boxShadow: "none", height: "100%", position: "relative" }}>
+              <Card sx={{ border: `1px solid ${tokens.line}`, borderRadius: 1.25, boxShadow: "none", height: "100%", position: "relative" }}>
                 {isAdmin && <Stack
                   direction="row"
                   spacing={0.5}
@@ -149,15 +148,7 @@ export default function Products() {
                   </IconButton>
                 </Stack>}
 
-                <CardMedia
-                  component="img"
-                  image={p.imageUrl}
-                  alt={p.productName}
-                  sx={{ height: 140, objectFit: "contain", bgcolor: tokens.paper, p: 2 }}
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
-                  }}
-                />
+                <ProductImage product={p} height={140} />
                 <CardContent>
                   <Chip label={p.category} size="small" sx={{ bgcolor: tokens.paper, mb: 1, fontSize: 11 }} />
                   <Typography sx={{ fontWeight: 600, lineHeight: 1.3 }}>{p.productName}</Typography>

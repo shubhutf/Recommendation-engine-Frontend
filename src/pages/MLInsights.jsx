@@ -1,35 +1,83 @@
 import { useEffect, useState } from "react";
-import { Alert, Box, Chip, CircularProgress, LinearProgress, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from "@mui/material";
-import { getMLInsights } from "../mockApi/client.js";
-import { tokens } from "../theme/theme.js";
+import { Alert, Box, CircularProgress, Grid, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
+import { getMLInsights } from "../api/client.js";
+
+const ENGINES = [
+  ["model", "This model"],
+  ["bought_before_then_popular", "Bought before, then popular"],
+  ["most_popular", "Most popular"],
+  ["rules", "Fixed rules (price match)"],
+  ["cheapest", "Cheapest"],
+  ["random", "Random order"],
+];
+const FEATURES = {
+  price_log_ratio: "Price compared with the original", price_gap: "Size of the price difference", price_rank: "Price rank among options", same_brand: "Same brand as the original",
+  brand_share_category: "How often they buy this brand here", brand_share_all: "How often they buy this brand anywhere", usual_price_gap: "Distance from their usual price",
+  product_share: "How often they bought this product", bought_before: "Bought this product before", days_since_bought: "Days since they bought it",
+  popularity_share: "Share of recent sales", popularity_rank: "Popularity rank among options", trend: "Sales rising or falling",
+};
+const pct = value => `${(value * 100).toFixed(1)}%`;
+const date = value => new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+function Bars({ rows, max, highlight, format }) {
+  return <Stack spacing={1.25} role="list">
+    {rows.map(({ key, label, value }) => <Tooltip key={key} title={`${label}: ${format(value)}`} followCursor>
+      <Box role="listitem" sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 56px", sm: "220px 1fr 56px" }, columnGap: 2, alignItems: "center", py: 0.25 }}>
+        <Typography variant="body2" sx={{ gridColumn: { xs: "1 / -1", sm: "auto" }, fontWeight: key === highlight ? 700 : 400 }}>{label}</Typography>
+        <Box sx={{ height: 16 }}><Box sx={{ width: `${value / max * 100}%`, minWidth: 2, height: "100%", borderRadius: "0 4px 4px 0", bgcolor: !highlight || key === highlight ? "#5E8F0E" : "#A9B3AB" }} /></Box>
+        <Typography variant="body2" sx={{ textAlign: "right", fontVariantNumeric: "tabular-nums", fontWeight: key === highlight ? 700 : 400 }}>{format(value)}</Typography>
+      </Box>
+    </Tooltip>)}
+  </Stack>;
+}
+const Panel = ({ title, children }) => <Paper variant="outlined" sx={{ p: 3, height: "100%" }}><Typography variant="h6" component="h2" sx={{ mb: 1 }}>{title}</Typography>{children}</Paper>;
+
 export default function MLInsights() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
-    getMLInsights().then(value => { if (active) setData(value); }).catch(err => { if (active) setError(err.response?.data?.message || "Unable to load model artifacts"); });
+    getMLInsights().then(value => { if (active) setData(value); }).catch(err => { if (active) setError(err.response?.data?.message || "The model report didn’t load."); });
     return () => { active = false; };
   }, []);
   if (error) return <Alert severity="warning">{error}</Alert>;
-  if (!data) return <CircularProgress aria-label="Loading ML insights" />;
-  const metrics = data.evaluation.metrics;
-  const maxImportance = Math.max(...data.feature_importance.map(row => row.importance), 0.01);
+  if (!data) return <CircularProgress aria-label="Loading model report" />;
+  const { metrics, limitation } = data.evaluation;
+  if (!metrics.engines) return <Alert severity="info">The API is still serving an older model report. Deploy the new backend to see this page.</Alert>;
+  const { model, rules, bought_before_then_popular: habit } = metrics.engines;
+  const gain = metrics.model_vs.bought_before_then_popular;
+  const set = data.dataset;
   return <Stack spacing={3}>
-    <Box><Chip label={data.training_source === "simulated" ? "Simulated data" : "Real interaction data"} sx={{ bgcolor: tokens.lime, mb: 1 }} /><Typography variant="h4">Measured, then served.</Typography><Typography color="text.secondary">{data.version} · Trained {new Date(data.trained_at).toLocaleString()}</Typography></Box>
-    <Alert severity="info">{data.evaluation.limitation} This table evaluates the ranker on shown candidate sets. It does not measure the deployed cold-start policy or prove online lift.</Alert>
-    <Paper variant="outlined" sx={{ p: 3, overflowX: "auto" }}><Typography variant="h6">Held-out ranking quality</Typography><Table aria-label="Baseline versus ML metrics"><TableHead><TableRow>{["Engine", "Precision@3", "Recall@3", "NDCG@3"].map(label => <TableCell key={label}>{label}</TableCell>)}</TableRow></TableHead><TableBody>
-      {[ ["Rule-based", metrics.rules], ["XGBoost", metrics.ml] ].map(([label, values]) => <TableRow key={label}><TableCell>{label}</TableCell>{["precision_at_3", "recall_at_3", "ndcg_at_3"].map(key => <TableCell className="mono" key={key}>{values[key].toFixed(4)}</TableCell>)}</TableRow>)}
-    </TableBody></Table><Typography variant="caption">{metrics.requests} test requests · {metrics.requests_with_positive} with a positive outcome · all-negative requests score zero</Typography><Typography variant="body2" sx={{ mt: 1 }}>Precision: positive items in the top three. Recall: fraction of shown positives recovered. NDCG: rank quality with more credit for cart and purchase outcomes.</Typography></Paper>
-    <Stack direction={{ xs: "column", lg: "row" }} spacing={3}>
-      <Paper variant="outlined" sx={{ p: 3, flex: 1 }}><Typography variant="h6" sx={{ mb: 2 }}>Feature importance</Typography><Typography variant="caption">Normalized XGBoost split gain; predictive association, not causal explanation.</Typography>
-        <Stack spacing={1.5} sx={{ mt: 2 }}>{data.feature_importance.map(row => <Box key={row.feature}><Stack direction="row" sx={{ justifyContent: "space-between" }}><Typography variant="body2">{row.feature.replaceAll("_", " ")}</Typography><Typography className="mono" variant="caption">{(row.importance * 100).toFixed(1)}%</Typography></Stack><LinearProgress aria-label={row.feature} variant="determinate" value={row.importance / maxImportance * 100} sx={{ mt: 0.5, height: 6, borderRadius: 3 }} /></Box>)}</Stack>
-      </Paper>
-      <Stack spacing={3} sx={{ flex: 1 }}><Paper variant="outlined" sx={{ p: 3 }}><Typography variant="h6">Dataset summary</Typography><Typography sx={{ mt: 1 }}>{data.dataset.users} users · {data.dataset.products} products · {data.dataset.events} events</Typography>
-        <Typography variant="body2" color="text.secondary">Source: {data.dataset.source}. {data.dataset.seed != null && `RNG seed ${data.dataset.seed}.`} Chronological split with {data.split.embargo_hours}h label-maturity gaps.</Typography>
-        <Stack spacing={1} sx={{ mt: 2 }}>{["train", "validation", "test"].map(key => <Typography variant="body2" key={key}>{key}: {data.split[key].requests} requests / {data.split[key].rows} examples</Typography>)}</Stack></Paper>
-        <Paper variant="outlined" sx={{ p: 3 }}><Typography variant="h6">Cold start & fallback</Typography><Typography sx={{ mt: 1 }} variant="body2">{data.coldStart.explanation}</Typography><Typography variant="body2" sx={{ mt: 1 }}>Personalization starts after positive interactions with {data.coldStart.minimumDistinctProducts} distinct products. Gemini only explains already selected results.</Typography></Paper>
-        <Paper variant="outlined" sx={{ p: 3 }}><Typography variant="h6">What the score means</Typography><Typography variant="body2" sx={{ mt: 1 }}>{data.score_semantics}. Cosine similarity is one feature; XGBoost learns the ranking from observed outcomes.</Typography></Paper>
-      </Stack>
-    </Stack>
+    <Box>
+      <Typography variant="h4" component="h1">The shopper’s real choice is in our top 3 {Math.round(model.hit_at_3 * 100)}% of the time.</Typography>
+      <Typography color="text.secondary" sx={{ mt: 1, maxWidth: 720 }}>Tested on {metrics.requests.toLocaleString("en-IN")} moments when a real grocery shopper switched products. Fixed rules manage {Math.round(rules.hit_at_3 * 100)}%, and suggesting what they bought before manages {Math.round(habit.hit_at_3 * 100)}%.</Typography>
+    </Box>
+    <Panel title="Ranking quality against simpler methods">
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>NDCG@3: 1.0 means the product they chose was always ranked first.</Typography>
+      <Bars rows={ENGINES.map(([key, label]) => ({ key, label, value: metrics.engines[key].ndcg_at_3 }))} max={1} highlight="model" format={v => v.toFixed(3)} />
+      <Typography variant="body2" sx={{ mt: 2.5, maxWidth: 760 }}>
+        Most of the improvement comes from knowing what the shopper bought before. The model beats that simple habit rule by only {gain.ndcg_gain.toFixed(3)} (95% interval {gain.ci95[0].toFixed(3)} to {gain.ci95[1].toFixed(3)}).
+      </Typography>
+    </Panel>
+    <Grid container spacing={3}>
+      <Grid size={{ xs: 12, lg: 7 }}><Panel title="What the model pays attention to">
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Share of XGBoost split gain. It shows what the model uses, not what causes a purchase.</Typography>
+        <Bars rows={data.feature_importance.slice(0, 7).map(r => ({ key: r.feature, label: FEATURES[r.feature] || r.feature, value: r.importance }))} max={data.feature_importance[0].importance} format={pct} />
+      </Panel></Grid>
+      <Grid size={{ xs: 12, lg: 5 }}><Panel title="Where it’s weaker">
+        <Typography variant="body2" sx={{ mb: 1.5 }}>When the shopper picked something they had never bought ({metrics.new_to_shopper.requests.toLocaleString("en-IN")} cases), simply showing popular products does better: {metrics.new_to_shopper.engines.most_popular.ndcg_at_3.toFixed(3)} against {metrics.new_to_shopper.engines.model.ndcg_at_3.toFixed(3)}.</Typography>
+        <Typography variant="body2">{limitation}</Typography>
+      </Panel></Grid>
+      <Grid size={{ xs: 12, lg: 7 }}><Panel title="All the numbers">
+        <Box sx={{ overflowX: "auto" }}><Table size="small"><TableHead><TableRow><TableCell>Method</TableCell>{["NDCG@3", "In top 3", "MRR"].map(h => <TableCell key={h} align="right">{h}</TableCell>)}</TableRow></TableHead><TableBody>
+          {ENGINES.map(([key, label]) => <TableRow key={key}><TableCell>{label}</TableCell><TableCell align="right">{metrics.engines[key].ndcg_at_3.toFixed(3)}</TableCell><TableCell align="right">{pct(metrics.engines[key].hit_at_3)}</TableCell><TableCell align="right">{metrics.engines[key].mrr.toFixed(3)}</TableCell></TableRow>)}
+        </TableBody></Table></Box>
+      </Panel></Grid>
+      <Grid size={{ xs: 12, lg: 5 }}><Panel title="Data and training">
+        <Typography variant="body2">{set.name}: {set.transactions.toLocaleString("en-IN")} grocery purchase lines from {set.households.toLocaleString("en-IN")} households, giving {set.switch_requests.toLocaleString("en-IN")} product switches.</Typography>
+        <Stack sx={{ mt: 1.5 }} spacing={0.5}>{[["train", "Learned from"], ["validation", "Tuned on"], ["test", "Tested on"]].map(([key, label]) => <Typography variant="body2" key={key}>{label} {date(data.split[key].start)} to {date(data.split[key].end)}</Typography>)}</Stack>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>Model {data.version}, {data.trees} trees. Shoppers with fewer than {data.coldStart.minimumDistinctProducts} products in their history get the fixed rules.</Typography>
+      </Panel></Grid>
+    </Grid>
   </Stack>;
 }

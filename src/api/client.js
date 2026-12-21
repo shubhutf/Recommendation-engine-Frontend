@@ -1,4 +1,4 @@
-import axiosClient from "../api/axiosClient.js";
+import axiosClient from "./axiosClient.js";
 
 function normalize(product) {
   return { ...product, id: product._id };
@@ -81,10 +81,10 @@ export async function getRecommendations(productId) {
 
   if (!Array.isArray(res.data.recommendations)) {
     console.warn(`No recommendations returned for product ${productId}:`, res.data);
-    return [];
+    return { rows: [], personalization: null };
   }
 
-  return res.data.recommendations
+  const rows = res.data.recommendations
     .map((r) => {
       if (!r.product) return null;
       return {
@@ -97,6 +97,7 @@ export async function getRecommendations(productId) {
       };
     })
     .filter(Boolean);
+  return { rows, personalization: res.data.personalization ?? null };
 }
 
 export async function recordEvent(event) { return (await axiosClient.post("/events", event)).data; }
