@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Alert, Box, Typography, Stack, LinearProgress, CircularProgress, Divider, Table, TableHead, TableBody, TableRow, TableCell } from "@mui/material";
-import { getAnalyticsSummary } from "../mockApi/client.js";
+import { getAnalyticsSummary } from "../api/client.js";
 import StatCard from "../components/StatCard.jsx";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import TrendingUpOutlinedIcon from "@mui/icons-material/TrendingUpOutlined";
@@ -23,7 +23,7 @@ function RankedList({ rows, countKey, countLabel, emptyText }) {
       {rows.map((row) => (
         <Box
           key={row.productId}
-          sx={{ bgcolor: tokens.card, border: `1px solid ${tokens.line}`, borderRadius: 3, p: 2 }}
+          sx={{ bgcolor: tokens.card, border: `1px solid ${tokens.line}`, borderRadius: 1.25, p: 2 }}
         >
           <Stack direction="row" sx={{ mb: 1, justifyContent: "space-between" }}>
             <Box>
@@ -45,7 +45,7 @@ function RankedList({ rows, countKey, countLabel, emptyText }) {
             value={(row[countKey] / maxCount) * 100}
             sx={{
               height: 8,
-              borderRadius: 4,
+              borderRadius: 1.25,
               bgcolor: tokens.paper,
               "& .MuiLinearProgress-bar": { bgcolor: tokens.limeDeep, borderRadius: 4 },
             }}
@@ -77,7 +77,7 @@ export default function Analytics() {
   return (
     <Box>
       <Typography variant="body2" sx={{ color: tokens.slate, mb: 3 }}>
-        Real interaction events only. Simulated training data and legacy seed rows are excluded.
+        Only what people actually did in this app. Training data is never mixed in.
       </Typography>
 
       <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mb: 4 }}>

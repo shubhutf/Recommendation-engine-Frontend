@@ -30,6 +30,13 @@ a {
   font-family: "JetBrains Mono", monospace;
 }
 
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@keyframes pop {
+  50% { transform: scale(1.4) translate(50%, -50%); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;

@@ -1,53 +1,35 @@
 # Restock frontend
 
-React 19, Vite, MUI and the original lime/ink theme. Browse the catalog, register/sign in, view ranked substitutes, submit helpful/not-helpful feedback, and inspect actual model artifacts and interaction analytics.
+The web app for [Restock](https://github.com/shubhutf/Recommendation-engine-backend), which suggests the three best substitutes when a grocery product is out of stock.
 
-The backend now integrates an evaluated XGBoost ranker over pretrained MiniLM and historical interaction features. Its checked-in training/evaluation data is **simulated**; the UI labels it explicitly. Gemini only describes product facts after ranking.
+[Live demo](https://recommendation-engine-frontend-kappa.vercel.app). The free servers sleep, so the first load can take a minute.
 
-## Run locally (PowerShell)
+![Substitutes for an out-of-stock product](screenshots/recommendations.png)
 
-From the parent folder containing both repos:
+## Pages
 
-```powershell
-Set-Location .\Recommendation-engine-Frontend
+- **Dashboard:** a try-it shelf. Tap a product to sell it out and see live substitutes from the API.
+- **Find a substitute:** pick an out-of-stock product and compare three alternatives as cards or side by side. Signed-in shoppers can also rate them. After 5 different products, the ranking becomes personal.
+- **How well it works:** the model's test results on real grocery purchases, compared with simpler methods, including where it does worse. Switch the measure or shopper group, or take information away from the model to see its score drop.
+- **Cart:** change quantities and place a demo order. There is no payment. For signed-in shoppers, buying a suggested substitute is recorded and shapes later suggestions.
+- **Analytics:** real activity in the app, with click rate by engine and position.
+- **Products and Inventory:** search, filter and sort the catalog; admins can edit products and stock.
+
+![Model results compared with simpler methods](screenshots/ml-insights.png)
+
+## Run it
+
+Start the backend first (`docker compose up --build` in the backend repo), then:
+
+```bash
 npm ci
 npm run dev -- --host 127.0.0.1
 ```
 
-Open `http://127.0.0.1:5173`. The default API is `http://127.0.0.1:5000/api/v1`. To change it:
+Open `http://127.0.0.1:5173`. The app calls `http://127.0.0.1:5000/api/v1` unless `VITE_API_BASE_URL` is set; copy `.env.example` to `.env` to change it. `npm run lint` and `npm run build` check the code.
 
-```powershell
-Copy-Item .env.example .env
-# Edit VITE_API_BASE_URL in .env, then restart Vite.
-```
+## Built with
 
-Start the API/disposable MongoDB and Python scorer using the [backend setup](https://github.com/shubhutf/Recommendation-engine-backend#readme). The demo requires no Atlas credentials and displays a visible simulated-catalog banner. Register a customer through the UI; optional local-admin provisioning is explained in the backend README. Local QA uses disposable MongoDB. The authorized production rollout is recorded in [RELEASE](RELEASE.md); the existing production catalog was not reseeded.
+React 19, Vite, MUI and React Router. Pages load on demand. All numbers come from the API; nothing is hard-coded in the UI. Sign-in tokens are kept in `sessionStorage`, and the API checks permissions on every request.
 
-```powershell
-npm run lint
-npm run build
-npm run preview -- --host 127.0.0.1
-```
-
-Both lint and production build were run successfully. Backend/Python/integration checks and measured metrics are documented in [phase results](https://github.com/shubhutf/Recommendation-engine-backend/blob/main/docs/PHASES.md).
-
-## Pages and access
-
-- **Dashboard / Products:** live API catalog, stock and real recommendation totals. Product mutation controls appear only for admins, and the API enforces the role independently.
-- **Inventory:** protected admin route for current stock updates.
-- **Login / Register:** customer-only registration, expiring bearer sessions, current-user lookup and logout. Tokens live in `sessionStorage` and are cleared on 401/logout; passwords are never stored by the frontend.
-- **Recommendations:** deliberate product selection, source VIEW events, tracked product/detail clicks, helpful/not-helpful feedback and exposure attribution. Anonymous users can browse; saving outcomes requires sign-in.
-- **ML Insights:** baseline-vs-ML metrics, gain-importance bars, dataset summary, simulated-data label, version, trained-at and cold-start explanation. Every displayed value comes from `/ml/insights` and saved artifacts.
-- **Analytics:** real-provenance events and CTR by serving engine/position. Simulated training events and old seed rows are excluded. These observational CTRs do not demonstrate causal lift.
-
-Recommendation cards distinguish `ML v1` from `Rule-based (cold start / fallback)`. ML scores are uncalibrated ranking margins, including possible negative values; they are displayed as raw scores, not percentages. Only rule scores use the original 0–100 ring. The exact model version and simulated-training provenance are shown on ML results.
-
-Anonymous users and customers with fewer than five distinct positively interacted products use the permanent rules baseline. Python timeouts/errors also use rules automatically. The UI displays whichever engine the API actually served.
-
-## Structure and conventions
-
-`src/main.jsx` sets up the theme/router/auth provider; `App.jsx` lazy loads page routes. `src/api/axiosClient.js` attaches the session token and handles expiration. `src/mockApi/client.js` is a historical filename: it calls the real API and contains no fake metric fallback. Products normalize Mongo `_id` to `id`, and categories/brands derive from live products. MUI 9 uses `Grid size` and Outlined icons, with styles in `sx`.
-
-No new chart library was added. Insight importance bars use MUI and values from the trained model. Loading/errors are visible rather than replaced with invented data. Vercel uses `npm run build`, output `dist`, and the included `vercel.json` SPA rewrite so direct links and refreshes reach React Router. The API timeout allows the existing free Render backend to wake after inactivity. Set the production API URL at build time; deployment status is recorded with the release verification.
-
-[Interview notes](INTERVIEW_NOTES.md) explain the architecture and measured results in plain English/Hinglish. The [backend data documentation](https://github.com/shubhutf/Recommendation-engine-backend/blob/main/docs/DATA.md) details simulator assumptions and future real-data training.
+On Vercel, set `VITE_API_BASE_URL` to the API address ending in `/api/v1`. `vercel.json` sends every path to React Router.

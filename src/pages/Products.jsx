@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Box,
   Typography,
   Grid,
   Card,
-  CardMedia,
   CardContent,
   Chip,
   Button,
@@ -18,9 +18,13 @@ import {
   IconButton,
   Autocomplete,
   Alert,
+  MenuItem,
+  FormControlLabel,
+  Switch,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/AddOutlined";
 import { useAuth } from "../auth/AuthContext.js";
+import { useCart } from "../cart/CartContext.js";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import {
@@ -31,8 +35,16 @@ import {
   getCategories,
   getBrands,
   createInventory,
-} from "../mockApi/client.js";
+} from "../api/client.js";
+import ProductImage from "../components/ProductImage.jsx";
 import { tokens } from "../theme/theme.js";
+
+const SORTS = {
+  name: ["Name", (a, b) => a.productName.localeCompare(b.productName)],
+  cheap: ["Price: low to high", (a, b) => a.price - b.price],
+  costly: ["Price: high to low", (a, b) => b.price - a.price],
+  rating: ["Best rated", (a, b) => b.rating - a.rating],
+};
 
 const EMPTY_FORM = {
   productName: "",
@@ -46,6 +58,11 @@ const EMPTY_FORM = {
 
 export default function Products() {
   const { user } = useAuth();
+  const { add } = useCart();
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("");
+  const [soldOutOnly, setSoldOutOnly] = useState(false);
+  const [sort, setSort] = useState("name");
   const isAdmin = user?.role === "admin";
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -116,26 +133,45 @@ export default function Products() {
     catch (err) { setError(err.response?.data?.message || "Unable to delete product"); }
   }
 
+  const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = products.filter((p) => (!category || p.category === category) && (!soldOutOnly || p.availableQuantity <= 0)
+    && words.every((w) => `${p.productName} ${p.brand} ${p.category}`.toLowerCase().includes(w))).sort(SORTS[sort][1]);
+  function clearFilters() { setSearch(""); setCategory(""); setSoldOutOnly(false); }
+
   return (
     <Box>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <Stack direction="row" sx={{ mb: 3, justifyContent: "space-between", alignItems: "center" }}>
         <Typography variant="body2" sx={{ color: tokens.slate }}>
-          Catalog, categories, and brands. Categories/brands are pulled live from your products —
-          type a new one on any product to introduce it.
+          {isAdmin ? "Type a new category or brand on any product to create it." : loading ? "" : `${shown.length} of ${products.length} products`}
         </Typography>
         {isAdmin && <Button variant="contained" startIcon={<AddIcon />} onClick={openAddDialog}>
           Add product
         </Button>}
       </Stack>
 
+      {!loading && <Box sx={{ mb: 3 }}>
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ alignItems: { sm: "center" }, mb: 2 }}>
+          <TextField size="small" type="search" label="Search name or brand" value={search} onChange={(e) => setSearch(e.target.value)} sx={{ flex: 1, maxWidth: { sm: 360 } }} />
+          <TextField select size="small" label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)} sx={{ minWidth: 190 }}>
+            {Object.entries(SORTS).map(([key, [label]]) => <MenuItem key={key} value={key}>{label}</MenuItem>)}
+          </TextField>
+          <FormControlLabel control={<Switch checked={soldOutOnly} onChange={(e) => setSoldOutOnly(e.target.checked)} />} label="Out of stock only" />
+        </Stack>
+        <Stack direction="row" role="group" aria-label="Category" sx={{ gap: 1, flexWrap: "wrap" }}>
+          {["", ...categories].map((c) => <Chip key={c} label={c || "All"} aria-pressed={category === c} onClick={() => setCategory(c)} variant={category === c ? "filled" : "outlined"}
+            sx={category === c ? { bgcolor: tokens.ink, color: tokens.lime, "&&:hover": { bgcolor: tokens.inkSoft } } : undefined} />)}
+        </Stack>
+      </Box>}
+      {!loading && products.length > 0 && !shown.length && <Box sx={{ py: 4 }}><Typography sx={{ mb: 1 }}>No products match those filters.</Typography><Button variant="outlined" onClick={clearFilters}>Clear filters</Button></Box>}
+
       {loading ? (
         <CircularProgress sx={{ color: tokens.limeDeep }} />
       ) : (
         <Grid container spacing={2.5}>
-          {products.map((p) => (
+          {shown.map((p) => (
             <Grid size={{ xs: 12, sm: 6, md: 4, lg: 3 }} key={p.id}>
-              <Card sx={{ border: `1px solid ${tokens.line}`, borderRadius: 3, boxShadow: "none", height: "100%", position: "relative" }}>
+              <Card sx={{ border: `1px solid ${tokens.line}`, borderRadius: 1.25, boxShadow: "none", height: "100%", position: "relative", transition: "transform 150ms ease", "&:hover": { transform: "translateY(-4px)" } }}>
                 {isAdmin && <Stack
                   direction="row"
                   spacing={0.5}
@@ -149,15 +185,7 @@ export default function Products() {
                   </IconButton>
                 </Stack>}
 
-                <CardMedia
-                  component="img"
-                  image={p.imageUrl}
-                  alt={p.productName}
-                  sx={{ height: 140, objectFit: "contain", bgcolor: tokens.paper, p: 2 }}
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
-                  }}
-                />
+                <ProductImage product={p} height={140} />
                 <CardContent>
                   <Chip label={p.category} size="small" sx={{ bgcolor: tokens.paper, mb: 1, fontSize: 11 }} />
                   <Typography sx={{ fontWeight: 600, lineHeight: 1.3 }}>{p.productName}</Typography>
@@ -171,6 +199,11 @@ export default function Products() {
                     size="small"
                     sx={{ mt: 1.5, bgcolor: p.availableQuantity > 0 ? "#DFF6C0" : "#FFDCD1", color: tokens.ink }}
                   />
+                  <Box sx={{ mt: 1.5 }}>
+                    {p.availableQuantity > 0
+                      ? <Button size="small" variant="outlined" aria-label={`Add ${p.productName} to cart`} onClick={() => add(p)}>Add to cart</Button>
+                      : <Button size="small" variant="contained" component={Link} to={`/recommendations?product=${p.id}`} aria-label={`Find a substitute for ${p.productName}`}>Find a substitute</Button>}
+                  </Box>
                 </CardContent>
               </Card>
             </Grid>

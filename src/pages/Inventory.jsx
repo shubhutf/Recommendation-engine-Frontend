@@ -15,7 +15,7 @@ import {
 } from "@mui/material";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import CheckIcon from "@mui/icons-material/CheckOutlined";
-import { getAllInventory, updateInventory } from "../mockApi/client.js";
+import { getAllInventory, updateInventory } from "../api/client.js";
 import { tokens } from "../theme/theme.js";
 
 export default function Inventory() {
