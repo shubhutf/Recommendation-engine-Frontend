@@ -5,6 +5,7 @@ import { ThemeProvider, CssBaseline } from "@mui/material";
 import theme from "./theme/theme.js";
 import App from "./App.jsx";
 import AuthProvider from "./auth/AuthProvider.jsx";
+import CartProvider from "./cart/CartProvider.jsx";
 import "./index.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
@@ -12,7 +13,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <BrowserRouter>
-        <AuthProvider><App /></AuthProvider>
+        <AuthProvider><CartProvider><App /></CartProvider></AuthProvider>
       </BrowserRouter>
     </ThemeProvider>
   </React.StrictMode>

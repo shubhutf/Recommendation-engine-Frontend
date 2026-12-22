@@ -8,11 +8,12 @@ The web app for [Restock](https://github.com/shubhutf/Recommendation-engine-back
 
 ## Pages
 
-- **Dashboard:** what the app does, and current stock.
-- **Find a substitute:** pick an out-of-stock product and compare three alternatives. Signed-in shoppers can add one to the cart, open details or rate it. After 5 different products, the ranking becomes personal.
-- **How well it works:** the model's test results on real grocery purchases, compared with simpler methods, including where it does worse.
+- **Dashboard:** a try-it shelf. Tap a product to sell it out and see live substitutes from the API.
+- **Find a substitute:** pick an out-of-stock product and compare three alternatives as cards or side by side. Signed-in shoppers can also rate them. After 5 different products, the ranking becomes personal.
+- **How well it works:** the model's test results on real grocery purchases, compared with simpler methods, including where it does worse. Switch the measure or shopper group, or take information away from the model to see its score drop.
+- **Cart:** change quantities and place a demo order. There is no payment. For signed-in shoppers, buying a suggested substitute is recorded and shapes later suggestions.
 - **Analytics:** real activity in the app, with click rate by engine and position.
-- **Products and Inventory:** browse the catalog; admins can edit products and stock.
+- **Products and Inventory:** search, filter and sort the catalog; admins can edit products and stock.
 
 ![Model results compared with simpler methods](screenshots/ml-insights.png)
 

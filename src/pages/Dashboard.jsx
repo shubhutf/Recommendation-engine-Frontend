@@ -6,6 +6,7 @@ import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutlined";
 import AutoAwesomeOutlinedIcon from "@mui/icons-material/AutoAwesomeOutlined";
 import StatCard from "../components/StatCard.jsx";
+import ShelfDemo from "../components/ShelfDemo.jsx";
 import { getAllProducts, getAnalyticsSummary } from "../api/client.js";
 import { tokens } from "../theme/theme.js";
 
@@ -57,6 +58,8 @@ export default function Dashboard() {
         </Stack>
       </Box>
 
+      <ShelfDemo products={products} />
+
       <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mb: 4 }}>
         <StatCard label="Total Products" value={total} icon={Inventory2OutlinedIcon} />
         <StatCard
@@ -83,8 +86,7 @@ export default function Dashboard() {
 
       {topRecommended.length === 0 ? (
         <Typography variant="body2" sx={{ color: tokens.slate }}>
-          No recommendation activity yet — browse the Recommendations page to start building this
-          list.
+          Nothing’s been suggested yet. Sell something out above to start this list.
         </Typography>
       ) : (
         <Stack spacing={1.5}>
