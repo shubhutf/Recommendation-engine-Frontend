@@ -36,11 +36,14 @@ const theme = createTheme({
   components: {
     MuiButton: {
       styleOverrides: {
-        root: { borderRadius: 10, boxShadow: "none" },
-        containedPrimary: {
-          backgroundColor: tokens.ink,
-          color: tokens.lime,
-          "&:hover": { backgroundColor: tokens.inkSoft, boxShadow: "none" },
+        root: {
+          borderRadius: 10,
+          boxShadow: "none",
+          variants: [
+            { props: { variant: "contained", color: "primary" }, style: { backgroundColor: tokens.ink, color: tokens.lime, "&:hover": { backgroundColor: tokens.inkSoft, boxShadow: "none" } } },
+            { props: { variant: "outlined", color: "primary" }, style: { color: tokens.ink, borderColor: tokens.slateLight } },
+            { props: { variant: "text", color: "primary" }, style: { color: tokens.ink, textDecoration: "underline", textUnderlineOffset: 3 } },
+          ],
         },
       },
     },

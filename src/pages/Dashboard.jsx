@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { Alert, Box, Typography, Stack, Chip, CircularProgress } from "@mui/material";
+import { Link } from "react-router-dom";
+import { Alert, Box, Button, Typography, Stack, Chip, CircularProgress } from "@mui/material";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutlined";
 import AutoAwesomeOutlinedIcon from "@mui/icons-material/AutoAwesomeOutlined";
 import StatCard from "../components/StatCard.jsx";
-import { getAllProducts, getAnalyticsSummary } from "../mockApi/client.js";
+import ShelfDemo from "../components/ShelfDemo.jsx";
+import { getAllProducts, getAnalyticsSummary } from "../api/client.js";
 import { tokens } from "../theme/theme.js";
 
 export default function Dashboard() {
@@ -45,10 +47,18 @@ export default function Dashboard() {
 
   return (
     <Box>
-      <Typography variant="body2" sx={{ color: tokens.slate, mb: 3 }}>
-        Live snapshot of the catalog, stock, and what the recommendation engine is surfacing right
-        now.
-      </Typography>
+      <Box sx={{ bgcolor: tokens.ink, color: tokens.paper, borderRadius: 1.25, p: { xs: 3, md: 5 }, mb: 4 }}>
+        <Typography variant="h3" component="h1" sx={{ maxWidth: 620, fontSize: { xs: 30, md: 42 } }}>Out of stock? Here’s what to buy instead.</Typography>
+        <Typography sx={{ mt: 2, mb: 3, maxWidth: 560, color: "#C9D2CB" }}>
+          Restock ranks in-stock alternatives using what each shopper has bought before. The ranking model learned from real grocery purchases.
+        </Typography>
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+          <Button component={Link} to="/recommendations" variant="contained" sx={{ bgcolor: tokens.lime, color: tokens.ink, "&:hover": { bgcolor: tokens.limeDeep } }}>Find a substitute</Button>
+          <Button component={Link} to="/ml-insights" sx={{ color: tokens.lime }}>See how well it works</Button>
+        </Stack>
+      </Box>
+
+      <ShelfDemo products={products} />
 
       <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mb: 4 }}>
         <StatCard label="Total Products" value={total} icon={Inventory2OutlinedIcon} />
@@ -76,8 +86,7 @@ export default function Dashboard() {
 
       {topRecommended.length === 0 ? (
         <Typography variant="body2" sx={{ color: tokens.slate }}>
-          No recommendation activity yet — browse the Recommendations page to start building this
-          list.
+          Nothing’s been suggested yet. Sell something out above to start this list.
         </Typography>
       ) : (
         <Stack spacing={1.5}>
@@ -87,7 +96,7 @@ export default function Dashboard() {
               sx={{
                 bgcolor: tokens.card,
                 border: `1px solid ${tokens.line}`,
-                borderRadius: 3,
+                borderRadius: 1.25,
                 px: 2.5,
                 py: 1.75,
                 display: "flex",
